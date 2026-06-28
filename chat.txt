@@ -1,0 +1,202 @@
+================================================================================
+GENERATIVE AI INTERACTION LOG — Medical Insurance Cost Analysis Project
+Author: Breno Campos Gomes
+Tool used: Cursor (Claude)
+================================================================================
+
+NOTE: Generative AI was used throughout this project for guidance, structure,
+and code review. The analysis was implemented and validated in analysis.ipynb.
+Below is a transcript-style log of the main interactions.
+
+================================================================================
+INTERACTION 1 — Dataset Selection
+================================================================================
+
+User Prompt:
+I need to choose a dataset for a regression project. The requirements are:
+- A numerical target variable
+- Enough features for EDA and modeling
+- Suitable for Linear, Polynomial, and Ridge Regression
+- Available on Kaggle
+
+Can you suggest a good dataset and explain why it fits?
+
+AI Response:
+A strong choice is the Medical Cost Personal Dataset (insurance.csv) on Kaggle
+(https://www.kaggle.com/datasets/mirichoi0218/insurance).
+
+Why it works:
+- Target: `charges` (continuous USD amount) — ideal for regression
+- Features: age, sex, bmi, children, smoker, region — mix of numerical and categorical
+- Size: ~1,338 rows — enough for train/test split and cross-validation
+- Non-linear patterns: smoking status dramatically affects charges, especially
+  combined with BMI — good for comparing linear vs polynomial models
+- Clean structure: typically no missing values, easy to document
+
+Recommended prediction question: "Predict charges from the other columns."
+
+================================================================================
+INTERACTION 2 — EDA Plan
+================================================================================
+
+User Prompt:
+I chose the insurance dataset. Can you outline an EDA plan before I start
+coding? I need distributions, outlier analysis, and relationships between
+variables with interpretations.
+
+AI Response:
+Suggested EDA structure:
+
+1. Distributions
+   - Histograms with KDE for age, bmi, charges
+   - Expect charges to be right-skewed
+
+2. Outlier analysis
+   - Boxplots for bmi and charges
+   - Use IQR to count outliers but do not auto-remove — high charges among
+     smokers are real signal
+
+3. Relationships
+   - Correlation heatmap for numerical columns
+   - Scatter plot: bmi vs charges, colored by smoker
+   - Boxplots: charges by smoker, sex, region
+
+4. Interpretation focus
+   - Comment on skewness, smoking effect, and whether age alone is enough
+     to predict charges (it usually is not)
+
+================================================================================
+INTERACTION 3 — Data Cleaning Guidance
+================================================================================
+
+User Prompt:
+For the insurance dataset, how should I handle missing values, duplicates,
+and outliers? I want to document my decisions clearly for grading.
+
+AI Response:
+Recommended cleaning steps:
+
+1. Missing values: Run df.isna().sum(). This dataset usually has none.
+   If zero, state "no imputation required."
+
+2. Duplicates: Check df.duplicated().sum() and drop exact duplicates.
+   Document how many rows were removed.
+
+3. Outliers:
+   - Use IQR on bmi and charges to flag outliers for analysis
+   - Do NOT remove high charges for smokers — they reflect real cost patterns
+   - Explain this decision in markdown: retain outliers, analyze visually
+
+4. Document every step with markdown commentary in complete sentences.
+
+================================================================================
+INTERACTION 4 — Visualization Suggestions
+================================================================================
+
+User Prompt:
+What visualizations should I include to show relationships between variables,
+and how should I interpret them?
+
+AI Response:
+Key visualizations:
+
+1. Correlation heatmap (age, bmi, children, charges)
+   - Interpret: age has moderate positive correlation with charges;
+     bmi alone is weaker
+
+2. Scatter: bmi vs charges, hue=smoker
+   - Interpret: two distinct clusters — smokers have much higher charges,
+     especially at higher BMI
+
+3. Boxplots: charges by smoker, sex, region
+   - Interpret: smoker is the dominant factor; sex and region matter less
+
+Write 2-3 sentences after each plot explaining what it means for modeling.
+
+================================================================================
+INTERACTION 5 — Modeling Strategy
+================================================================================
+
+User Prompt:
+I need to compare Linear Regression, Polynomial Regression, and Ridge
+Regression. The project requires both single-variable and multi-variable
+approaches with RMSE, MAE, and R². How should I set this up in scikit-learn?
+
+AI Response:
+Suggested setup:
+
+Preprocessing:
+- OneHotEncoder for sex, smoker, region (drop='first')
+- StandardScaler for numerical features
+- Use ColumnTransformer inside a Pipeline
+
+Single-variable:
+- Use `age` as the sole predictor (simple baseline)
+- Fit Linear, Polynomial(degree=2), and Ridge for comparison
+
+Multi-variable:
+- Use all features with the preprocessor above
+- Same three model types
+
+Metrics on test set:
+- RMSE = sqrt(MSE)
+- MAE = mean_absolute_error
+- R² = r2_score
+
+Use train_test_split(test_size=0.2, random_state=42) for reproducibility.
+Present results in a single comparison table.
+
+================================================================================
+INTERACTION 6 — Ridge Grid Search
+================================================================================
+
+User Prompt:
+How do I run GridSearchCV on Ridge Regression to tune alpha, and how should
+I report the impact of the hyperparameter?
+
+AI Response:
+Steps:
+
+1. Build a Pipeline with preprocessor + Ridge()
+2. param_grid = {'model__alpha': [0.01, 0.1, 1, 10, 100, 1000]}
+3. GridSearchCV(..., cv=5, scoring='neg_root_mean_squared_error')
+4. Report best alpha and best CV RMSE
+5. Plot alpha vs CV RMSE (log scale on x-axis helps)
+6. Compare tuned Ridge test metrics to default alpha=1.0
+
+Report should explain:
+- Small alpha → less regularization (closer to OLS)
+- Large alpha → stronger shrinkage, possible underfitting
+- Whether tuning materially improved test RMSE vs default
+
+================================================================================
+INTERACTION 7 — Conclusions Review
+================================================================================
+
+User Prompt:
+Can you help me draft conclusions and limitations for the insurance charges
+analysis? I want them to match what the EDA and models actually show.
+
+AI Response:
+Suggested conclusion points:
+
+Findings:
+- Smoking is the strongest driver of charges
+- Multi-variable models far outperform single-variable (age-only) models
+- Linear and Ridge multi-variable models perform best
+- Polynomial features add complexity with limited benefit on this dataset
+- Grid search on alpha shows stable Ridge performance across a range of values
+
+Limitations:
+- Cross-sectional data — no time dimension
+- Right-skewed target — log transform could help in production
+- Small number of categorical levels
+- Outliers retained by design
+
+Reproducibility note: fix random_state=42 for split and CV.
+
+================================================================================
+END OF LOG
+================================================================================
+
+Share link (if applicable): [Paste shared chat URL here after exporting from Cursor]
